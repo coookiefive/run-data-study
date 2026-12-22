@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>跑步数据研习室 · 离线版</title>
 <style>
 *{box-sizing:border-box}
@@ -70,12 +70,31 @@ body{background:white}main,header,footer{width:100%}header{min-height:60px}nav,b
 .hero,.stat{padding:0;background:white}body .hero *,body .stat,output{color:black}.hero p{max-width:none}
 article,.panel{break-inside:avoid}details p{display:block}footer{padding:10px 0}.bar b{print-color-adjust:exact}
 }
+.simgrid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;align-items:start}
+#sim .stats{margin-top:0}
+#sim select{border:1px solid #aec5c0;border-radius:8px;padding:8px;background:white;color:var(--ink);font:inherit}
+#sim label{font-size:14px;color:var(--sub)}
+#runway{display:block;width:100%;margin:8px 0 15px}
+#sim .row{flex-wrap:wrap}
+#sim .tools{gap:10px}
+#send{width:100%;margin:15px 0 3px}
+#receipt{overflow-wrap:anywhere;font-size:15px}
+#recent{font-size:14px;padding:0;list-style:none}
+#recent li{padding:8px 0;border-bottom:1px solid var(--line)}
+#recent code{display:block;color:var(--green)}
+#sim .tag{color:var(--green)}
+#sim .stat{min-width:0}
+#sim .stat small{color:#c4d6cf}
+#sim .stat output{font-size:clamp(19px,4vw,32px)}
+@media(max-width:900px){.simgrid{grid-template-columns:1fr}nav button{font-size:14px;padding:8px 4px}}
+@media(max-width:420px){#sim .stat output{font-size:17px}#sim .stat small{font-size:11px}#sim .panel{padding:14px}}
+@media print{.simgrid{display:block}#sim .stat small{color:black}}
 </style>
 </head>
 <body>
 <header>
 <div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#103c3d"/><g fill="none" stroke="#c6f685" stroke-width="2.5" transform="rotate(-38 20 20)"><rect x="5" y="10" width="30" height="20" rx="10"/><rect x="10" y="15" width="20" height="10" rx="5"/></g></svg>跑步数据研习室</div>
-<nav aria-label="页面"><button id="read" aria-pressed="true">研究摘要</button><button id="lab" aria-pressed="false">分段分析</button></nav>
+<nav aria-label="页面"><button id="read" aria-pressed="true">研究摘要</button><button id="lab" aria-pressed="false">分段分析</button><button id="run" aria-pressed="false">跑步模拟</button></nav>
 <small class="status">离线版 · 仅供学习研究</small>
 </header>
 <main>
@@ -139,18 +158,58 @@ article,.panel{break-inside:avoid}details p{display:block}footer{padding:10px 0}
 <article class="quiz"><h3>为什么要用总用时除以总里程？</h3><p>各段的距离可能不同。假设前 1 公里用时 5 分钟，后 2 公里用时 12 分钟，全程平均配速为 17 ÷ 3，约 5 分 40 秒/公里。把两段配速直接平均会得到 5 分 30 秒/公里，低估了较长一段的影响。</p>
 <p id="formula"></p></article>
 </section>
+<section id="sim" hidden>
+<div class="row section"><h2>模拟跑步</h2><small>虚构练习 · 6 段 × 500 米 · 无定位数据</small></div>
+<div class="stats">
+<div class="stat"><small>已完成 · 公里</small><output id="sd">0.00</output></div>
+<div class="stat"><small>模拟用时 · 分秒</small><output id="st">00:00</output></div>
+<div class="stat"><small>平均配速 · 分/公里</small><output id="sp">—</output></div>
+</div>
+<div class="simgrid">
+<div class="panel">
+<div class="row">
+<label>方案 <select id="scenario"><option value="progressive">逐段加速</option><option value="steady">匀速跑</option><option value="interval">快慢交替</option></select></label>
+<label>播放速度 <select id="rate"><option value="30">30 倍</option><option value="120" selected>120 倍</option><option value="300">300 倍</option></select></label>
+</div>
+<svg id="runway" role="img" aria-label="模拟进度和各段用时，单位秒" viewBox="0 0 540 245">
+<path stroke="#dce8e3" stroke-width="8" stroke-linecap="round" d="M24 48H516"/>
+<path id="done" stroke="#007662" stroke-width="8" stroke-linecap="round" d="M24 48H24"/>
+<g id="marker"><circle cy="48" r="13" fill="#c6f685" stroke="#103c3d" stroke-width="3"/><path d="M-4 44L4 48L-4 52" fill="none" stroke="#103c3d" stroke-width="2.5"/></g>
+<g id="segments" font-size="17" text-anchor="middle" fill="#244949"></g>
+</svg>
+<div class="row"><strong id="stage" role="status"></strong><small>柱高表示每段用时（秒）</small></div>
+<div class="tools"><button class="primary" id="play">开始模拟</button><button id="restart">重置</button><button id="inspect" disabled>查看分段分析</button></div>
+<p><small>每段内按固定速度推进。倍速只影响播放时长，切换方案会重置进度。</small></p>
+</div>
+<article>
+<div class="tag">LOCAL　/　本机测试</div>
+<h3>模拟结果上传</h3>
+<p id="endpoint"></p>
+<button class="primary" id="send" disabled>上传到本机</button>
+<p id="receipt" role="status"></p>
+<div class="note row"><b>最近回执</b><button class="text" id="refresh">刷新</button></div>
+<ul id="recent"></ul>
+<small>只保留最近 10 条。关闭本机服务后清空。</small>
+</article>
+</div>
+</section>
 </main>
-<footer><span>仅供学习研究 · 数据只在当前页面处理</span><button id="print">打印当前页 / 保存 PDF</button></footer>
+<footer><span>仅供学习研究 · 仅在本机处理数据</span><button id="print">打印当前页 / 保存 PDF</button></footer>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-function switchPage(lab) {
-  $('study').hidden=lab;
+function switchPage(lab,sim=false) {
+  $('study').hidden=lab||sim;
+  $('sim').hidden=!sim;
+  $('run').setAttribute('aria-pressed',String(sim));
+  if(sim)historyList();
+  if(!sim&&playing)$('play').click();
   $('analysis').hidden=!lab;
-  $('read').setAttribute('aria-pressed',String(!lab));
+  $('read').setAttribute('aria-pressed',String(!lab&&!sim));
   $('lab').setAttribute('aria-pressed',String(lab));
   window.scrollTo(0,0);
 }
+$('run').onclick=()=>switchPage(false,true);
 $('read').onclick=()=>switchPage(false);
 $('lab').onclick=$('try').onclick=()=>switchPage(true);
 $('print').onclick=()=>window.print();
@@ -244,6 +303,112 @@ $('add').onclick=()=>{const r=addRow(1000,'');update();r.children[2].focus()};
 $('undo').onclick=reset;
 $('rows').oninput=update;
 reset();
+const plans={progressive:[205,190,175,160,145,130],steady:[180,180,180,180,180,180],interval:[195,135,195,135,195,135]};
+const labels={progressive:'逐段加速',steady:'匀速跑',interval:'快慢交替'};
+const api='/api/simulations';
+const local=location.origin==='http://127.0.0.1:18765';
+let course, total, elapsed=0, playing=false, tick=0, frame=0, round=0, sent=false, pending=false;
+function draw(){
+  let i=0,left=elapsed;
+  while(i<6 && left>=course[i]) left-=course[i++];
+  const finished=elapsed>=total;
+  const km=(i+(finished?0:left/course[i]))/2;
+  $('sd').textContent=km.toFixed(2);
+  $('st').textContent=duration(Math.floor(elapsed));
+  $('sp').textContent=elapsed?duration(elapsed/km):'—';
+  $('done').setAttribute('d','M24 48H'+(24+164*km));
+  $('marker').setAttribute('transform','translate('+(24+164*km)+' 0)');
+  Array.from($('segments').children).forEach((g,j)=>{
+    g.firstElementChild.setAttribute('fill',j<i?'#168571':j===i?'#b6ec7e':'#dfebe7');
+  });
+  const caption=finished?'已完成 · 3 公里':(playing?'播放中':elapsed?'已暂停':'准备就绪')+' · 第 '+(i+1)+' / 6 段';
+  if($('stage').textContent!==caption) $('stage').textContent=caption;
+  $('play').textContent=finished?'再跑一次':playing?'暂停':elapsed?'继续':'开始模拟';
+  $('inspect').disabled=!finished;
+  $('send').disabled=!finished||sent||pending||!local;
+  $('send').textContent=sent?'已上传到本机':pending?'上传中…':'上传到本机';
+}
+function initRun(){
+  cancelAnimationFrame(frame);
+  round++;
+  elapsed=0; playing=sent=pending=false;
+  course=plans[$('scenario').value];
+  total=course.reduce((a,b)=>a+b);
+  $('segments').innerHTML=course.map((s,i)=>{
+    const h=s*.49;
+    return '<g transform="translate('+(65+i*82)+' 0)"><rect x="-33" width="66" rx="6" y="'+(205-h)+'" height="'+h+'"/><text y="'+(194-h)+'">'+s+'</text><text y="231">'+((i+1)/2).toFixed(1)+' km</text></g>';
+  }).join('');
+  $('receipt').textContent=local?'模拟完成后可以上传。':'离线文件模式下仅可播放和分析。';
+  draw();
+}
+function advance(now){
+  if(!playing)return;
+  elapsed=Math.min(total,elapsed+Math.max(0,now-tick)*Number($('rate').value)/1000);
+  tick=now;
+  if(elapsed>=total){
+    playing=false;
+    if(local)$('receipt').textContent='已完成，等待手动上传。';
+  }
+  draw();
+  if(playing) frame=requestAnimationFrame(advance);
+}
+$('scenario').onchange=$('restart').onclick=initRun;
+$('play').onclick=()=>{
+  if(elapsed>=total)initRun();
+  playing=!playing;
+  cancelAnimationFrame(frame);
+  tick=performance.now();
+  draw();
+  if(playing)frame=requestAnimationFrame(advance);
+};
+$('inspect').onclick=()=>{
+  if(!confirm('将用这次模拟的六个分段替换分析页当前输入，继续吗？'))return;
+  $('rows').replaceChildren();
+  course.forEach(s=>addRow(500,duration(s)));
+  update();switchPage(true);
+};
+async function request(options){
+  const response=await fetch(api,{...options,credentials:'omit',redirect:'error',signal:AbortSignal.timeout(5000)});
+  if(!response.ok)throw Error(String(response.status));
+  return response.json();
+}
+async function historyList(){
+  if(!local)return;
+  try{
+    const {receipts}=await request({});
+    $('recent').replaceChildren();
+    for(const item of receipts){
+      const li=document.createElement('li'),code=document.createElement('code');
+      code.textContent=item.id;
+      li.append(labels[item.scenario]+' · 3 km · '+duration(item.duration_s),code);
+      $('recent').append(li);
+    }
+    if(!receipts.length)$('recent').textContent='暂无回执';
+  }catch{$('recent').textContent='无法读取回执，请确认本机服务仍在运行。'}
+}
+$('refresh').onclick=historyList;
+$('send').onclick=async()=>{
+  if(!local||sent||pending||elapsed<total)return;
+  const session=round;
+  pending=true;draw();
+  try{
+    const data={scenario:$('scenario').value,distance_m:3000,duration_s:total};
+    const result=await request({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    if(session===round){
+      sent=true;
+      $('receipt').textContent='本机已接收 · '+result.id;
+    }
+    await historyList();
+  }catch{
+    if(session===round)$('receipt').textContent='未取得回执。请检查本机服务并刷新回执列表。';
+  }finally{
+    if(session===round){pending=false;draw()}
+  }
+};
+$('endpoint').textContent=local?'只向 127.0.0.1 发送方案名、总距离和模拟用时。':'要测试上传，请启动 RunStudy.exe 或运行 python server.py，使用自动打开的本机页面。';
+$('refresh').hidden=!local;
+initRun();
+if(location.hash==='#simulate')switchPage(false,true);
 </script>
 </body>
 </html>

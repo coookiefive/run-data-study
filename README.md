@@ -1,10 +1,49 @@
 # 跑步数据研习室
 
-**仅供学习研究**。一款可离线打开的中文单文件程序，结合两份脱敏案例，练习判断运动数据能支持哪些结论，并分析分段配速。
+**仅供学习研究**。离线播放三组虚构跑步练习，通过本机 HTTP 接口上传汇总数据、查看回执，也可阅读两份脱敏案例。
 
-## 快速开始
+## 运行一次模拟
 
-[下载 ZIP](https://github.com/coookiefive/run-data-study/archive/HEAD.zip) → 解压 → 双击 `index.html`。也可以在 GitHub 文件页单独下载 [index.html](./index.html) 后打开。无需安装、登录、配置环境或启动服务器。
+[下载完整 ZIP](https://github.com/coookiefive/run-data-study/archive/HEAD.zip)，解压后按以下步骤操作。
+
+1. Windows 双击 `RunStudy.exe`，浏览器自动打开模拟页。保持控制台开启。程序未签名，源码见 [server.py](server.py) 和 [index.html](index.html)。
+2. 选择逐段加速、匀速跑或快慢交替，点击「开始模拟」。默认 120 倍播放，约 9 秒完成。可暂停、继续或重置。
+3. 点击「上传到本机」，在「最近回执」核对编号。点击「查看分段分析」可将模拟分段带入分析页，需确认覆盖原输入。
+4. 关闭控制台或按 Ctrl+C 停止服务，内存中的回执随之清空。只关浏览器标签页不会停止服务。
+
+其他系统可用 Python 3.10+ 在解压目录运行 `python server.py`，无需安装依赖。若浏览器未自动打开，访问 [本机模拟页](http://127.0.0.1:18765/#simulate)。端口被占用时程序会报错并退出。
+
+只想播放和分析时，双击 `index.html`，选择「跑步模拟」。文件模式下不会连接本机接口，上传按钮禁用。
+
+| 虚构方案 | 距离 | 模拟用时 | 平均配速 | scenario |
+| --- | --- | --- | --- | --- |
+| 逐段加速 | 3 km | 16:45 | 05:35 / km | progressive |
+| 匀速跑 | 3 km | 18:00 | 06:00 / km | steady |
+| 快慢交替 | 3 km | 16:30 | 05:30 / km | interval |
+
+## 本机测试接口
+
+只监听 `127.0.0.1:18765`，供本机程序和同源页面练习 HTTP 请求。无需账号。服务启动后可在 PowerShell 中试用。
+
+```powershell
+$uri = 'http://127.0.0.1:18765/api/simulations'
+$body = @{ scenario = 'progressive'; distance_m = 3000; duration_s = 1005 } | ConvertTo-Json
+Invoke-RestMethod -Uri $uri -Method Post -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Uri $uri -Method Get
+```
+
+- `POST /api/simulations` 只接受上表三组预设汇总。距离用整数米，用时用整数秒，禁止额外字段。成功返回 HTTP 201，附上随机回执号及模拟标记。每次有效请求创建一条新回执。
+- `GET /api/simulations` 返回对象中的 `receipts` 数组，按最新优先列出至多 10 条本次运行的回执。
+- 请求体上限为 512 字节。错误 JSON 返回 400，非本机来源返回 403，超限返回 413，错误媒体类型返回 415，非预设汇总返回 422。
+- 回执只能说明本机演示服务接收了汇总。程序不会向运动平台传输信息。不要将本机端口转发到公网。
+
+示例响应中的编号每次不同。
+
+```json
+{"scenario":"progressive","distance_m":3000,"duration_s":1005,"id":"demo-806ad70c9ee5","simulation":true}
+```
+
+## 其他功能
 
 - **研究摘要**　比较两份材料的结论，完成一道有关证据的判断题。
 - **分段分析**　填写每段距离（整数米）和用时（分:秒），查看总里程、总用时、平均配速和分段图。支持 1 至 20 段。
@@ -27,4 +66,14 @@
 
 ## 公开范围
 
-示例均为虚构。程序仅在当前页面内计算，无外部依赖，不联网，不保存输入。仓库不含原始文档、个人标识、定位轨迹、凭据或平台接口实现。程序不具备账号访问、成绩提交或权限测试功能。请勿用于伪造成绩或未经授权的操作。
+示例均为虚构。分析页在浏览器内计算，模拟页可手动向本机服务发送汇总。服务不将回执写入磁盘。仓库不含原始文档、个人标识、定位轨迹、凭据或任何第三方平台接口实现。程序不具备账号访问、成绩提交或权限测试功能。请勿用于伪造成绩或未经授权的操作。
+
+## 从源码构建 Windows 版
+
+在装有 Python 和 PyInstaller 的 Windows 环境，从项目目录执行以下命令，产物位于 `dist` 目录。当前发布包使用 Python 3.12 和 PyInstaller 6.22.3。
+
+```powershell
+python -m PyInstaller --onefile --name RunStudy --add-data "index.html;." server.py
+```
+
+发布版 RunStudy.exe 的 SHA-256 为 `C5725734EC9FE538F1073F31F8559107FA680B1C18DDB4C5835145C6BFBC7B6F`。
