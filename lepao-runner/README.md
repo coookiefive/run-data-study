@@ -108,3 +108,4 @@ python tools\submit\submit.py probe --session session.json
 | 需要自动重抓 token | 需额外 `pip install mitmproxy`，并配好 adb/模拟器（见 `tools/submit/EXPERIENCE.md`） |
 
 更详细的协议字段、校验规律、踩坑记录见 `tools/submit/EXPERIENCE.md` 与 `tools/submit/README.md`。
+针对公大乐跑 / 公大跑者（学校 816）的上传说明见 [`docs/公大乐跑-数据上传说明.md`](docs/公大乐跑-数据上传说明.md)。
