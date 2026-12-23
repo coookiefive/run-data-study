@@ -1,0 +1,15 @@
+# 本地运行产物（不要提交）
+__pycache__/
+*.pyc
+*.log
+last_body.json
+
+# 个人会话 / token（绝不能提交）
+session.json
+session_*.json
+!session.example.json
+
+# 运行回执与临时抓包
+tools/submit/runs/
+tools/submit/_mock/
+.mitm/

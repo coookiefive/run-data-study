@@ -1,0 +1,14 @@
+{
+  "token": "<从小程序 Storage 的 user 模块取出>",
+  "uid": "<同上>",
+  "student_num": "<学号>",
+  "card_id": "<学号或卡号>",
+  "school_id": 0,
+  "term_id": 0,
+  "course_id": 0,
+  "class_id": 0,
+  "run_zone_id": 0,
+  "run_zone_name": "",
+  "mobile_model": "Pixel 7",
+  "mobile_device_id": 1
+}
