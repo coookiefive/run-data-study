@@ -1,6 +1,6 @@
 # 跑步数据研习室
 
-**仅供学习研究**。离线播放三组虚构跑步练习，通过本机 HTTP 接口上传汇总数据、查看回执，也可阅读两份脱敏案例。
+本项目用于学习研究。离线播放三组虚构跑步练习，通过本机 HTTP 接口上传汇总数据、查看回执，也可阅读两份脱敏案例。
 
 ## 运行一次模拟
 
@@ -77,3 +77,9 @@ python -m PyInstaller --onefile --name RunStudy --add-data "index.html;." server
 ```
 
 发布版 RunStudy.exe 的 SHA-256 为 `C5725734EC9FE538F1073F31F8559107FA680B1C18DDB4C5835145C6BFBC7B6F`。
+
+## 许可
+
+© 2026 TANYA · [MITNC-1.0（MIT + NO CLAUDE）](./LICENSE)
+
+本许可适用于 TANYA 有权授权的原创代码和文档。第三方组件和引用材料沿用各自的许可。使用和再分发时请保留版权声明、许可声明及第 2 条的限制。
